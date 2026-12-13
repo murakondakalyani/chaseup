@@ -1,6 +1,11 @@
 # ChaseUp
 
 Claude writes the invoice. ChaseUp hosts the payment link, tracks views, and chases payment on a schedule. No AI inside: no AI keys, no AI calls.
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/e8d7a8f7-7b92-4471-afc4-ae69dc58a48a" />
+<img width="920" height="585" alt="image" src="https://github.com/user-attachments/assets/d61705f9-3bc7-4574-9c6a-00c3bd35784e" />
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/518f02bd-e8d4-4009-95e3-b0d8eb727697" />
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/f2836607-cca1-43fd-aa52-a507f00e67ca" />
+
 
 ## Run locally
     npm install
