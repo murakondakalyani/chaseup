@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChaseUp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f5f6f2;--ink:#16213a;--mute:#5d667a;--rule:#d8dccf;--paid:#1d7a4b;--late:#c0352b;--wait:#9a6b00}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 'Instrument Sans',system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 28px;border-bottom:1px solid var(--rule);background:#fff}
+header b{font-size:20px;letter-spacing:-.02em}main{max-width:1040px;margin:0 auto;padding:24px 20px 60px}
+button,.btn{font:600 14px inherit;border:1px solid var(--ink);background:#fff;color:var(--ink);padding:7px 12px;border-radius:5px;cursor:pointer}
+button.p{background:var(--ink);color:#fff}button.s{padding:4px 9px;font-size:13px;border-color:#b9bfae;font-weight:500}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #6b8cff;outline-offset:2px}
+.connect{background:#fff;border:1px solid var(--rule);padding:16px 20px;margin-bottom:20px}
+.connect code{display:block;background:var(--paper);padding:8px 10px;margin:8px 0;overflow-x:auto;white-space:nowrap;border:1px solid var(--rule);font-size:13px}
+.connect summary{cursor:pointer;font-weight:600}.connect ol{margin:8px 0 0;padding-left:20px;color:var(--mute)}
+.stats{display:flex;gap:40px;margin:8px 0 20px;flex-wrap:wrap}.stats div span{display:block;color:var(--mute);font-size:13px}.stats div b{font-size:26px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.bar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}.bar .sp{flex:1}
+.tablewrap{overflow-x:auto;background:#fff;border:1px solid var(--rule)}
+table{width:100%;border-collapse:collapse;min-width:720px}th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--rule);vertical-align:middle}
+th{font-weight:500;color:var(--mute);font-size:13px}td.n{font-variant-numeric:tabular-nums;text-align:right}th.n{text-align:right}
+tr:last-child td{border-bottom:0}.acts{display:flex;gap:6px;flex-wrap:wrap}
+.pill{font-weight:600;font-size:13px}.pill.paid{color:var(--paid)}.pill.overdue{color:var(--late)}.pill.unpaid{color:var(--wait)}
+.sub{color:var(--mute);font-size:12px}.empty{padding:40px;text-align:center;color:var(--mute)}
+h2{font-size:17px;margin:28px 0 8px}
+dialog{border:1px solid var(--ink);padding:0;width:min(640px,94vw);border-radius:6px}dialog::backdrop{background:#16213a88}
+dialog form{padding:22px}label{display:block;font-weight:500;font-size:13px;margin:12px 0 3px}
+input,textarea,select{width:100%;padding:8px 10px;border:1px solid #b9bfae;border-radius:4px;font:inherit}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.irow{display:grid;grid-template-columns:3fr .8fr 1.2fr auto;gap:8px;margin-bottom:6px}
+.foot{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}.err{color:var(--late);font-size:14px;min-height:20px}
+.mail{background:#fff;border:1px solid var(--rule);padding:10px 14px;margin-bottom:8px;font-size:14px}.mail pre{white-space:pre-wrap;font:inherit;margin:6px 0 0;color:var(--mute)}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:5px;display:none}
+</style></head><body>
+<header><b>ChaseUp</b><div><span id="who" class="sub"></span> <button class="s" id="settingsBtn">Settings</button> <button class="s" id="out">Log out</button></div></header>
+<main>
+<details class="connect" id="connect"><summary>Connect Claude</summary>
+<code id="mcpUrl"></code><button class="s" id="copyMcp">Copy connector URL</button>
+<ol><li>In Claude, open Settings, then Connectors, then Add custom connector.</li><li>Paste the URL above and save.</li><li>Start a chat and ask: “Invoice Rahul at Acme for 3 logo designs at ₹8,000 each, due in 10 days.”</li></ol></details>
+<div class="stats" id="stats"></div>
+<div class="bar"><button class="p" id="newBtn">New invoice</button><button id="runBtn">Send due reminders now</button><span class="sp"></span>
+<select id="filter" style="width:auto"><option value="all">All</option><option value="unpaid">Unpaid</option><option value="overdue">Overdue</option><option value="paid">Paid</option></select></div>
+<div class="tablewrap"><table><thead><tr><th>Invoice</th><th>Client</th><th class="n">Total</th><th>Due</th><th>Status</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div>
+<h2>Outbox: reminders sent to clients</h2><div id="outbox"></div>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="invForm">
+<strong id="dlgTitle" style="font-size:18px">Invoice</strong>
+<div class="g2"><div><label for="cn">Client name</label><input id="cn" required></div><div><label for="ce">Client email</label><input id="ce" type="email"></div></div>
+<label>Line items</label><div id="items"></div><button type="button" class="s" id="addItem">Add line</button>
+<div class="g2"><div><label for="due">Due date</label><input id="due" type="date" required></div>
+<div class="g2"><div><label for="cur">Currency</label><input id="cur" value="INR"></div><div><label for="tax">Tax %</label><input id="tax" type="number" min="0" step="0.01" value="0"></div></div></div>
+<label for="notes">Notes shown on the invoice</label><input id="notes">
+<label for="rm">Reminder message (used for automatic reminders)</label><textarea id="rm" rows="3" placeholder="Leave blank to use the default wording"></textarea>
+<div class="err" id="ferr" role="alert"></div>
+<div class="foot"><button type="button" id="cancel">Cancel</button><button class="p" id="save">Save invoice</button></div></form></dialog>
+
+<dialog id="setDlg"><form method="dialog" id="setForm"><strong style="font-size:18px">Settings</strong>
+<label for="sn">Your name</label><input id="sn"><label for="sb">Business name shown on invoices</label><input id="sb">
+<label for="su">UPI ID (adds a Pay button for INR invoices)</label><input id="su" placeholder="name@bank">
+<div class="foot"><button type="button" id="setCancel">Cancel</button><button class="p">Save settings</button></div></form></dialog>
+<div id="toast" role="status"></div>
+<script>
+const $=id=>document.getElementById(id);let invs=[],editing=null,me=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=(n,c)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:c||'INR'}).format(n);
+async function api(m,u,b){const r=await fetch(u,{method:m,headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});
+ if(r.status===401){location.href='/';throw new Error('login')}const d=await r.json();if(!r.ok)throw new Error(d.error);return d}
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2500)}
+const statusText={paid:'Paid',overdue:'Overdue',unpaid:'Awaiting payment'};
+function render(){
+ const f=$('filter').value,list=invs.filter(i=>f==='all'||i.status===f);
+ const sum=s=>{const m={};invs.filter(i=>s.includes(i.status)).forEach(i=>m[i.currency]=(m[i.currency]||0)+i.total);return Object.entries(m).map(([c,v])=>money(v,c)).join(' + ')||money(0)};
+ $('stats').innerHTML=`<div><span>Outstanding</span><b>${sum(['unpaid','overdue'])}</b></div><div><span>Overdue</span><b style="color:var(--late)">${sum(['overdue'])}</b></div><div><span>Paid</span><b style="color:var(--paid)">${sum(['paid'])}</b></div>`;
+ $('rows').innerHTML=list.length?list.map(i=>`<tr><td><b>${esc(i.number)}</b><div class="sub">${i.viewed_at?'Viewed by client':'Not opened yet'}</div></td>
+ <td>${esc(i.client_name)}<div class="sub">${esc(i.client_email||'no email, no auto-reminders')}</div></td><td class="n">${money(i.total,i.currency)}</td>
+ <td>${esc(i.due_date)}${i.days_overdue?`<div class="sub">${i.days_overdue} days late</div>`:''}</td>
+ <td><span class="pill ${i.status}">${statusText[i.status]}</span>${i.reminders_sent?`<div class="sub">${i.reminders_sent} reminder${i.reminders_sent>1?'s':''} sent</div>`:''}</td>
+ <td><div class="acts"><button class="s" data-a="edit" data-id="${i.id}">Edit</button><button class="s" data-a="copy" data-id="${i.id}">Copy link</button>
+ ${i.status!=='paid'?`<button class="s" data-a="remind" data-id="${i.id}">Remind</button><button class="s" data-a="paid" data-id="${i.id}">Mark paid</button>`:`<button class="s" data-a="unpaid" data-id="${i.id}">Undo paid</button>`}
+ <button class="s" data-a="del" data-id="${i.id}">Delete</button></div></td></tr>`).join(''):`<tr><td colspan="6" class="empty">No invoices here yet. Ask Claude to create one, or use New invoice.</td></tr>`}
+async function load(){invs=await api('GET','/api/invoices');render();
+ const o=await api('GET','/api/outbox');$('outbox').innerHTML=o.length?o.map(m=>`<div class="mail"><b>${esc(m.subject)}</b> <span class="sub">to ${esc(m.to_email)} · ${m.delivered?'delivered':'logged'} · ${esc(m.created_at)}</span><pre>${esc(m.body)}</pre></div>`).join(''):'<div class="sub">Nothing sent yet.</div>'}
+$('rows').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const i=invs.find(x=>x.id==b.dataset.id),a=b.dataset.a;
+ try{if(a==='edit')openEdit(i);
+ if(a==='copy'){await navigator.clipboard.writeText(i.public_url);toast('Payment link copied')}
+ if(a==='paid'){await api('POST',`/api/invoices/${i.id}/paid`,{});toast('Marked paid')}
+ if(a==='unpaid'){await api('POST',`/api/invoices/${i.id}/paid`,{paid:false});toast('Marked unpaid')}
+ if(a==='remind'){await api('POST',`/api/invoices/${i.id}/remind`,{});toast('Reminder sent')}
+ if(a==='del'&&confirm(`Delete ${i.number}?`)){await api('DELETE',`/api/invoices/${i.id}`);toast('Deleted')}
+ if(a!=='edit'&&a!=='copy')load()}catch(err){toast(err.message)}};
+function itemRow(it={description:'',quantity:1,unit_price:''}){const d=document.createElement('div');d.className='irow';
+ d.innerHTML=`<input aria-label="Description" placeholder="Description" value="${esc(it.description)}"><input aria-label="Quantity" type="number" min="0.01" step="any" value="${it.quantity}"><input aria-label="Unit price" type="number" min="0" step="any" placeholder="Rate" value="${it.unit_price}"><button type="button" class="s" aria-label="Remove line">×</button>`;
+ d.querySelector('button').onclick=()=>d.remove();$('items').append(d)}
+function openEdit(i){editing=i;$('dlgTitle').textContent=i?`Edit ${i.number}`:'New invoice';$('ferr').textContent='';$('items').innerHTML='';
+ $('cn').value=i?.client_name||'';$('ce').value=i?.client_email||'';$('due').value=i?.due_date||new Date(Date.now()+12096e5).toISOString().slice(0,10);
+ $('cur').value=i?.currency||'INR';$('tax').value=i?.tax_percent||0;$('notes').value=i?.notes||'';$('rm').value=i?.reminder_message||'';
+ (i?i.items:[undefined]).forEach(x=>itemRow(x));$('dlg').showModal()}
+$('newBtn').onclick=()=>openEdit(null);$('addItem').onclick=()=>itemRow();$('cancel').onclick=()=>$('dlg').close();
+$('invForm').onsubmit=async e=>{e.preventDefault();
+ const items=[...$('items').children].map(r=>{const [d,q,p]=r.querySelectorAll('input');return{description:d.value,quantity:+q.value||1,unit_price:+p.value}}).filter(x=>x.description);
+ const body={client_name:$('cn').value,client_email:$('ce').value,items,due_date:$('due').value,currency:$('cur').value,tax_percent:+$('tax').value,notes:$('notes').value,reminder_message:$('rm').value};
+ try{editing?await api('PUT',`/api/invoices/${editing.id}`,body):await api('POST','/api/invoices',body);$('dlg').close();toast('Saved');load()}catch(err){$('ferr').textContent=err.message}};
+$('runBtn').onclick=async()=>{try{const r=await api('POST','/api/reminders/run');toast(r.sent?`${r.sent} reminder(s) sent`:'No reminders due right now');load()}catch(e){toast(e.message)}};
+$('filter').onchange=render;$('out').onclick=async()=>{await api('POST','/api/logout');location.href='/'};
+$('copyMcp').onclick=async()=>{await navigator.clipboard.writeText(me.mcp_url);toast('Connector URL copied')};
+$('settingsBtn').onclick=()=>{$('sn').value=me.name;$('sb').value=me.business_name;$('su').value=me.upi_id;$('setDlg').showModal()};
+$('setCancel').onclick=()=>$('setDlg').close();
+$('setForm').onsubmit=async e=>{e.preventDefault();me=await api('PUT','/api/me',{name:$('sn').value,business_name:$('sb').value,upi_id:$('su').value});$('setDlg').close();toast('Settings saved')};
+(async()=>{me=await api('GET','/api/me');$('who').textContent=me.email;$('mcpUrl').textContent=me.mcp_url;$('connect').open=true;await load();setInterval(()=>{if(!$('dlg').open)load()},5000)})();
+</script></body></html>

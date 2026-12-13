@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChaseUp: get paid without chasing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f5f6f2;--ink:#16213a;--mute:#5d667a;--rule:#d8dccf;--late:#c0352b}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--paper);color:var(--ink);font:16px/1.5 'Instrument Sans',system-ui,sans-serif;padding:24px}
+.wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:56px;max-width:900px;align-items:center}
+@media(max-width:760px){.wrap{grid-template-columns:1fr;gap:28px}}
+h1{font-size:44px;line-height:1.05;letter-spacing:-.03em;margin:0 0 16px}
+p{color:var(--mute);margin:0 0 12px;max-width:44ch}
+.chat{border-left:3px solid var(--ink);padding:4px 0 4px 14px;margin:24px 0;color:var(--ink);font-style:italic}
+form{background:#fff;border:1px solid var(--rule);padding:28px}
+label{display:block;font-weight:500;font-size:14px;margin:14px 0 4px}
+input{width:100%;padding:11px 12px;border:1px solid #b9bfae;border-radius:4px;font:inherit;background:#fff}
+input:focus-visible,button:focus-visible{outline:3px solid #6b8cff;outline-offset:2px}
+button{width:100%;margin-top:20px;padding:13px;border:0;border-radius:6px;background:var(--ink);color:#fff;font:600 16px inherit;cursor:pointer}
+.alt{background:none;color:var(--ink);text-decoration:underline;font-weight:500;margin-top:10px;font-size:14px}
+.err{color:var(--late);min-height:22px;margin-top:10px;font-size:14px}
+.demo{font-size:13px;color:var(--mute);margin-top:14px}
+</style></head><body>
+<div class="wrap">
+<div>
+<h1>Tell Claude who owes you. ChaseUp does the chasing.</h1>
+<p>Describe the job in plain words. Claude writes the invoice. ChaseUp hosts the payment link, tracks who opened it and emails polite reminders until you are paid.</p>
+<div class="chat">“Invoice Rahul at Acme for 3 logo designs at ₹8,000 each, due in 10 days.”</div>
+</div>
+<form id="f">
+<strong id="title" style="font-size:20px">Log in</strong>
+<div id="nameRow" hidden><label for="name">Your name</label><input id="name" autocomplete="name"></div>
+<label for="email">Email</label><input id="email" type="email" required autocomplete="email">
+<label for="pw">Password</label><input id="pw" type="password" required autocomplete="current-password">
+<div class="err" id="err" role="alert"></div>
+<button id="go">Log in</button>
+<button type="button" class="alt" id="toggle">New here? Create an account</button>
+<div class="demo">Reviewer test login: <b>demo@chaseup.app</b> / <b>demo1234</b></div>
+</form></div>
+<script>
+let signup=false;const $=id=>document.getElementById(id);
+$('toggle').onclick=()=>{signup=!signup;$('title').textContent=signup?'Create account':'Log in';$('go').textContent=signup?'Create account':'Log in';
+$('nameRow').hidden=!signup;$('toggle').textContent=signup?'Have an account? Log in':'New here? Create an account';$('err').textContent=''};
+$('f').onsubmit=async e=>{e.preventDefault();
+const r=await fetch(signup?'/api/signup':'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value,password:$('pw').value,name:$('name').value})});
+const d=await r.json();if(r.ok)location.href='/';else $('err').textContent=d.error};
+</script></body></html>

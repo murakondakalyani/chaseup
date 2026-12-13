@@ -1,0 +1,14 @@
+{
+  "name": "chaseup",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.17.0",
+    "better-sqlite3": "^11.5.0",
+    "express": "^4.19.2",
+    "zod": "^3.23.8"
+  }
+}
